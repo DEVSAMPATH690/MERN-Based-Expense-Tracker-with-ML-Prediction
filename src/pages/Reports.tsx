@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { useExpenseStore } from "@/lib/expense-store";
+import { useExpenses } from "@/hooks/useExpenseData";
 import { getMonthlyTotals } from "@/lib/predictions";
 import { CATEGORY_LABELS, CATEGORY_COLORS, type ExpenseCategory } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
 
 export default function Reports() {
-  const { expenses } = useExpenseStore();
+  const { data: expenses = [] } = useExpenses();
 
   const now = new Date();
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -23,7 +23,6 @@ export default function Reports() {
   }, [monthExpenses]);
 
   const monthlyData = useMemo(() => getMonthlyTotals(expenses), [expenses]);
-
   const hasData = expenses.length > 0;
 
   return (
@@ -42,16 +41,12 @@ export default function Reports() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="shadow-card">
-            <CardHeader>
-              <CardTitle className="font-display text-lg">Spending by Category</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle className="font-display text-lg">Spending by Category</CardTitle></CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
                   <Pie data={pieData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={4} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
-                    {pieData.map((entry, i) => (
-                      <Cell key={i} fill={entry.color} />
-                    ))}
+                    {pieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
                   </Pie>
                   <Tooltip formatter={(val: number) => `₹${val.toLocaleString()}`} />
                 </PieChart>
@@ -60,9 +55,7 @@ export default function Reports() {
           </Card>
 
           <Card className="shadow-card">
-            <CardHeader>
-              <CardTitle className="font-display text-lg">Monthly Spending</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle className="font-display text-lg">Monthly Spending</CardTitle></CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={monthlyData}>
@@ -77,9 +70,7 @@ export default function Reports() {
           </Card>
 
           <Card className="shadow-card lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="font-display text-lg">Expense Trend Over Time</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle className="font-display text-lg">Expense Trend Over Time</CardTitle></CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={280}>
                 <LineChart data={monthlyData}>

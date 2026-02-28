@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useExpenseStore } from "@/lib/expense-store";
+import { useAddExpense } from "@/hooks/useExpenseData";
 import { ALL_CATEGORIES, CATEGORY_LABELS, type ExpenseCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,26 +15,16 @@ export default function AddExpense() {
   const [category, setCategory] = useState<ExpenseCategory>("food");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState("");
-  const addExpense = useExpenseStore((s) => s.addExpense);
-  const navigate = useNavigate();
+  const addExpense = useAddExpense();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const val = parseFloat(amount);
-    if (val <= 0) {
-      toast.error("Enter a valid amount");
-      return;
-    }
-    addExpense({
-      id: crypto.randomUUID(),
-      amount: val,
-      category,
-      date,
-      notes: notes.trim() || undefined,
-    });
-    toast.success("Expense added!");
-    setAmount("");
-    setNotes("");
+    if (val <= 0) { toast.error("Enter a valid amount"); return; }
+    addExpense.mutate(
+      { amount: val, category, date, notes: notes.trim() || undefined },
+      { onSuccess: () => { toast.success("Expense added!"); setAmount(""); setNotes(""); } }
+    );
   };
 
   return (
@@ -58,9 +47,7 @@ export default function AddExpense() {
             <div className="space-y-2">
               <Label>Category</Label>
               <Select value={category} onValueChange={(v) => setCategory(v as ExpenseCategory)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {ALL_CATEGORIES.map((c) => (
                     <SelectItem key={c} value={c}>{CATEGORY_LABELS[c]}</SelectItem>
@@ -76,8 +63,8 @@ export default function AddExpense() {
               <Label htmlFor="notes">Notes (optional)</Label>
               <Textarea id="notes" placeholder="Add a note..." value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
             </div>
-            <Button type="submit" className="w-full gradient-primary text-primary-foreground hover:opacity-90 transition-opacity">
-              <PlusCircle className="mr-2 h-4 w-4" /> Add Expense
+            <Button type="submit" disabled={addExpense.isPending} className="w-full gradient-primary text-primary-foreground hover:opacity-90 transition-opacity">
+              <PlusCircle className="mr-2 h-4 w-4" /> {addExpense.isPending ? "Adding..." : "Add Expense"}
             </Button>
           </form>
         </CardContent>
