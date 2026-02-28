@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { useExpenseStore } from "@/lib/expense-store";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,16 +12,19 @@ export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const register = useExpenseStore((s) => s.register);
+  const [loading, setLoading] = useState(false);
+  const { signUp } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (register(name, email, password)) {
-      toast.success("Account created!");
-      navigate("/dashboard");
+    setLoading(true);
+    const { error } = await signUp(email, password, name);
+    setLoading(false);
+    if (error) {
+      toast.error(error);
     } else {
-      toast.error("Email already registered.");
+      toast.success("Check your email to confirm your account!");
     }
   };
 
@@ -54,15 +57,13 @@ export default function Register() {
                 <Label htmlFor="password">Password</Label>
                 <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} placeholder="••••••••" />
               </div>
-              <Button type="submit" className="w-full gradient-primary text-primary-foreground hover:opacity-90 transition-opacity">
-                Create Account <ArrowRight className="ml-2 h-4 w-4" />
+              <Button type="submit" disabled={loading} className="w-full gradient-primary text-primary-foreground hover:opacity-90 transition-opacity">
+                {loading ? "Creating..." : "Create Account"} <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </form>
             <p className="mt-4 text-center text-sm text-muted-foreground">
               Already have an account?{" "}
-              <Link to="/login" className="font-medium text-primary hover:underline">
-                Sign In
-              </Link>
+              <Link to="/login" className="font-medium text-primary hover:underline">Sign In</Link>
             </p>
           </CardContent>
         </Card>

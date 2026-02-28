@@ -1,34 +1,35 @@
 import { useMemo, useState } from "react";
-import { useExpenseStore } from "@/lib/expense-store";
+import { useProfile, useExpenses, useUpdateBudget, useDeleteExpense } from "@/hooks/useExpenseData";
 import { generateInsights } from "@/lib/predictions";
 import { StatCard } from "@/components/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CATEGORY_LABELS, type Expense } from "@/lib/types";
+import { CATEGORY_LABELS } from "@/lib/types";
 import { Wallet, TrendingDown, TrendingUp, PiggyBank, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
 export default function Dashboard() {
-  const { user, expenses, setBudget, removeExpense } = useExpenseStore();
+  const { data: profile } = useProfile();
+  const { data: expenses = [] } = useExpenses();
+  const updateBudget = useUpdateBudget();
+  const deleteExpense = useDeleteExpense();
   const [budgetInput, setBudgetInput] = useState("");
 
+  const budget = profile?.monthly_budget || 0;
   const now = new Date();
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const monthExpenses = useMemo(() => expenses.filter((e) => e.date.startsWith(thisMonth)), [expenses, thisMonth]);
   const totalSpent = monthExpenses.reduce((s, e) => s + e.amount, 0);
-  const budget = user?.monthlyBudget || 0;
   const remaining = budget - totalSpent;
   const insights = useMemo(() => generateInsights(expenses, budget), [expenses, budget]);
 
   const handleSetBudget = () => {
     const val = parseFloat(budgetInput);
     if (val > 0) {
-      setBudget(val);
-      setBudgetInput("");
-      toast.success("Budget updated!");
+      updateBudget.mutate(val, { onSuccess: () => { setBudgetInput(""); toast.success("Budget updated!"); } });
     }
   };
 
@@ -41,7 +42,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground">Welcome back, {user?.name || "User"}</p>
+        <p className="text-muted-foreground">Welcome back, {profile?.name || "User"}</p>
       </div>
 
       {budget === 0 && (
@@ -49,18 +50,9 @@ export default function Dashboard() {
           <CardContent className="flex flex-col sm:flex-row items-end gap-4 p-6">
             <div className="flex-1 w-full">
               <Label htmlFor="budget">Set your monthly budget (₹)</Label>
-              <Input
-                id="budget"
-                type="number"
-                placeholder="e.g. 50000"
-                value={budgetInput}
-                onChange={(e) => setBudgetInput(e.target.value)}
-                className="mt-1"
-              />
+              <Input id="budget" type="number" placeholder="e.g. 50000" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} className="mt-1" />
             </div>
-            <Button onClick={handleSetBudget} className="gradient-primary text-primary-foreground hover:opacity-90">
-              Set Budget
-            </Button>
+            <Button onClick={handleSetBudget} className="gradient-primary text-primary-foreground hover:opacity-90">Set Budget</Button>
           </CardContent>
         </Card>
       )}
@@ -74,21 +66,10 @@ export default function Dashboard() {
 
       {insights.length > 0 && (
         <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="font-display text-lg">Smart Insights</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle className="font-display text-lg">Smart Insights</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {insights.map((insight, i) => (
-              <div
-                key={i}
-                className={`flex items-start gap-3 rounded-lg p-3 ${
-                  insight.type === "alert"
-                    ? "bg-destructive/10"
-                    : insight.type === "warning"
-                    ? "bg-chart-travel/10"
-                    : "bg-primary/10"
-                }`}
-              >
+              <div key={i} className={`flex items-start gap-3 rounded-lg p-3 ${insight.type === "alert" ? "bg-destructive/10" : insight.type === "warning" ? "bg-chart-travel/10" : "bg-primary/10"}`}>
                 <span className="text-lg">{insight.icon}</span>
                 <p className="text-sm text-card-foreground">{insight.message}</p>
               </div>
@@ -98,9 +79,7 @@ export default function Dashboard() {
       )}
 
       <Card className="shadow-card">
-        <CardHeader>
-          <CardTitle className="font-display text-lg">Recent Expenses</CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle className="font-display text-lg">Recent Expenses</CardTitle></CardHeader>
         <CardContent>
           {recentExpenses.length === 0 ? (
             <p className="text-sm text-muted-foreground py-4 text-center">No expenses yet. Start by adding one!</p>
@@ -114,7 +93,7 @@ export default function Dashboard() {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-sm font-semibold text-card-foreground">₹{exp.amount.toLocaleString()}</span>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => { removeExpense(exp.id); toast.success("Expense removed"); }}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => deleteExpense.mutate(exp.id, { onSuccess: () => toast.success("Expense removed") })}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

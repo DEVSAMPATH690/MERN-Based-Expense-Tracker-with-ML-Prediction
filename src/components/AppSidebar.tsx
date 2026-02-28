@@ -1,7 +1,8 @@
 import { LayoutDashboard, PlusCircle, BarChart3, Brain, LogOut, Wallet } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
-import { useLocation } from "react-router-dom";
-import { useExpenseStore } from "@/lib/expense-store";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { useProfile } from "@/hooks/useExpenseData";
 import {
   Sidebar,
   SidebarContent,
@@ -26,8 +27,14 @@ const navItems = [
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
-  const location = useLocation();
-  const { user, logout } = useExpenseStore();
+  const { user, signOut } = useAuth();
+  const { data: profile } = useProfile();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/login");
+  };
 
   return (
     <Sidebar collapsible="icon" className="gradient-sidebar border-r-0">
@@ -67,16 +74,16 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="p-4">
-        {!collapsed && user && (
+        {!collapsed && profile && (
           <div className="mb-3 rounded-lg bg-sidebar-accent p-3">
-            <p className="text-sm font-medium text-sidebar-foreground">{user.name}</p>
-            <p className="text-xs text-sidebar-foreground/60">{user.email}</p>
+            <p className="text-sm font-medium text-sidebar-foreground">{profile.name || "User"}</p>
+            <p className="text-xs text-sidebar-foreground/60">{user?.email}</p>
           </div>
         )}
         <Button
           variant="ghost"
           className="w-full justify-start gap-2 text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
-          onClick={logout}
+          onClick={handleLogout}
         >
           <LogOut className="h-4 w-4" />
           {!collapsed && "Logout"}

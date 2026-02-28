@@ -1,13 +1,14 @@
 import { useMemo } from "react";
-import { useExpenseStore } from "@/lib/expense-store";
+import { useExpenses, useProfile } from "@/hooks/useExpenseData";
 import { predictNextMonth, generateInsights } from "@/lib/predictions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/StatCard";
 import { Brain, TrendingUp, TrendingDown, Minus, AlertTriangle } from "lucide-react";
 
 export default function Predictions() {
-  const { expenses, user } = useExpenseStore();
-  const budget = user?.monthlyBudget || 0;
+  const { data: expenses = [] } = useExpenses();
+  const { data: profile } = useProfile();
+  const budget = profile?.monthly_budget || 0;
   const prediction = useMemo(() => predictNextMonth(expenses), [expenses]);
   const insights = useMemo(() => generateInsights(expenses, budget), [expenses, budget]);
 
@@ -40,39 +41,16 @@ export default function Predictions() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard title="Predicted Next Month" value={`₹${prediction.predictedTotal.toLocaleString()}`} icon={Brain} variant="primary" />
-        <StatCard
-          title="Spending Trend"
-          value={`${prediction.trendPercentage}% ${prediction.trend}`}
-          icon={TrendIcon}
-          variant={prediction.trend === "increasing" ? "destructive" : "default"}
-        />
-        {budget > 0 && (
-          <StatCard
-            title="Budget Status"
-            value={overBudget ? "Over Budget" : "Within Budget"}
-            icon={AlertTriangle}
-            variant={overBudget ? "destructive" : "primary"}
-          />
-        )}
+        <StatCard title="Spending Trend" value={`${prediction.trendPercentage}% ${prediction.trend}`} icon={TrendIcon} variant={prediction.trend === "increasing" ? "destructive" : "default"} />
+        {budget > 0 && <StatCard title="Budget Status" value={overBudget ? "Over Budget" : "Within Budget"} icon={AlertTriangle} variant={overBudget ? "destructive" : "primary"} />}
       </div>
 
       {insights.length > 0 && (
         <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="font-display text-lg">Smart Financial Insights</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle className="font-display text-lg">Smart Financial Insights</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {insights.map((insight, i) => (
-              <div
-                key={i}
-                className={`flex items-start gap-3 rounded-lg p-3 ${
-                  insight.type === "alert"
-                    ? "bg-destructive/10"
-                    : insight.type === "warning"
-                    ? "bg-chart-travel/10"
-                    : "bg-primary/10"
-                }`}
-              >
+              <div key={i} className={`flex items-start gap-3 rounded-lg p-3 ${insight.type === "alert" ? "bg-destructive/10" : insight.type === "warning" ? "bg-chart-travel/10" : "bg-primary/10"}`}>
                 <span className="text-lg">{insight.icon}</span>
                 <p className="text-sm text-card-foreground">{insight.message}</p>
               </div>
